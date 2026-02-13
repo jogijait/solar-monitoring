@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoring Panel Surya & Cuaca</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .header .subtitle {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .status-dot.offline {
+            background: #ef4444;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .icon-current { background: #dbeafe; }
+        .icon-voltage { background: #dcfce7; }
+        .icon-power { background: #fef3c7; }
+        .icon-wind { background: #e0f2fe; }
+        .icon-rain { background: #ddd6fe; }
+
+        .card-title {
+            font-size: 0.9em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .value-current { color: #3b82f6; }
+        .value-voltage { color: #10b981; }
+        .value-power { color: #f59e0b; }
+        .value-wind { color: #0ea5e9; }
+        .value-rain { color: #7c3aed; }
+
+        .card-unit {
+            font-size: 0.9em;
+            color: #999;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        .chart-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .chart-header h3 {
+            color: #333;
+            font-size: 1.3em;
+        }
+
+        #chartPanel, #chartWeather {
+            max-height: 350px;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+            padding: 15px;
+            font-size: 0.9em;
+        }
+
+        .info-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-box h4 {
+            color: #92400e;
+            margin-bottom: 8px;
+        }
+
+        .info-box p {
+            color: #78350f;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+
+        .section-title {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 20px 0 10px 0;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        .section-title h2 {
+            color: #667eea;
+            font-size: 1.3em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>⚡ Monitoring Panel Surya & Cuaca</h1>
+            <p class="subtitle">Sistem Real-time Monitoring Panel Surya Terintegrasi Parameter Cuaca</p>
+        </div>
+
+        <!-- Info Box -->
+        <div class="info-box">
+            <h4>ℹ️ Mode Demo - Data Simulasi</h4>
+            <p>
+                Dashboard ini menampilkan data simulasi untuk testing. Nanti saat ESP32 dan sensor sudah terhubung,
+                data akan otomatis diganti dengan data real dari Firebase.
+            </p>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Mode Demo - Data Simulasi</span>
+            </div>
+            <div class="status-item">
+                <span id="lastUpdate">Terakhir update: -</span>
+            </div>
+        </div>
+
+        <!-- Section: Data Panel Surya -->
+        <div class="section-title">
+            <h2>📊 Data Panel Surya</h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-current">⚡</div>
+                    <div class="card-title">Arus</div>
+                </div>
+                <div class="card-value value-current" id="currentValue">-</div>
+                <div class="card-unit">Ampere (A)</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-voltage">🔋</div>
+                    <div class="card-title">Tegangan</div>
+                </div>
+                <div class="card-value value-voltage" id="voltageValue">-</div>
+                <div class="card-unit">Volt (V)</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-power">📊</div>
+                    <div class="card-title">Daya</div>
+                </div>
+                <div class="card-value value-power" id="powerValue">-</div>
+                <div class="card-unit">Watt (W)</div>
+            </div>
+        </div>
+
+        <!-- Section: Data Cuaca -->
+        <div class="section-title">
+            <h2>🌤️ Data Cuaca</h2>
+        </div>
+
+        <div class="cards-grid">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-wind">💨</div>
+                    <div class="card-title">Kecepatan Angin</div>
+                </div>
+                <div class="card-value value-wind" id="windValue">-</div>
+                <div class="card-unit">meter/detik (m/s)</div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon icon-rain">🌧️</div>
+                    <div class="card-title">Curah Hujan</div>
+                </div>
+                <div class="card-value value-rain" id="rainValue">-</div>
+                <div class="card-unit">mm/jam</div>
+            </div>
+        </div>
+
+        <!-- Chart Panel Surya -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>📈 Grafik Panel Surya (Real-time)</h3>
+            </div>
+            <canvas id="chartPanel"></canvas>
+        </div>
+
+        <!-- Chart Cuaca -->
+        <div class="chart-container">
+            <div class="chart-header">
+                <h3>🌤️ Grafik Parameter Cuaca (Real-time)</h3>
+            </div>
+            <canvas id="chartWeather"></canvas>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Tugas Akhir - D3 Teknik Elektronika | Sistem Monitoring Panel Surya & Cuaca Terintegrasi</p>
+        </div>
+    </div>
+
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <script>
+        // Variables untuk menyimpan data
+        let chartDataPanel = {
+            labels: [],
+            current: [],
+            voltage: [],
+            power: []
+        };
+
+        let chartDataWeather = {
+            labels: [],
+            wind: [],
+            rain: []
+        };
+
+        // Setup Chart Panel Surya
+        const ctxPanel = document.getElementById('chartPanel').getContext('2d');
+        const myChartPanel = new Chart(ctxPanel, {
+            type: 'line',
+            data: {
+                labels: chartDataPanel.labels,
+                datasets: [
+                    {
+                        label: 'Arus (A)',
+                        data: chartDataPanel.current,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Tegangan (V)',
+                        data: chartDataPanel.voltage,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Daya (W)',
+                        data: chartDataPanel.power,
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Arus (A) & Tegangan (V)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Daya (W)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                }
+            }
+        });
+
+        // Setup Chart Cuaca
+        const ctxWeather = document.getElementById('chartWeather').getContext('2d');
+        const myChartWeather = new Chart(ctxWeather, {
+            type: 'line',
+            data: {
+                labels: chartDataWeather.labels,
+                datasets: [
+                    {
+                        label: 'Kecepatan Angin (m/s)',
+                        data: chartDataWeather.wind,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14, 165, 233, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Curah Hujan (mm/jam)',
+                        data: chartDataWeather.rain,
+                        borderColor: '#7c3aed',
+                        backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                        tension: 0.4,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        title: {
+                            display: true,
+                            text: 'Kecepatan Angin (m/s)'
+                        }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        title: {
+                            display: true,
+                            text: 'Curah Hujan (mm/jam)'
+                        },
+                        grid: {
+                            drawOnChartArea: false,
+                        }
+                    }
+                }
+            }
+        });
+
+        // Fungsi update tampilan
+        function updateDisplay(current, voltage, power, wind, rain) {
+            document.getElementById('currentValue').textContent = current.toFixed(2);
+            document.getElementById('voltageValue').textContent = voltage.toFixed(2);
+            document.getElementById('powerValue').textContent = power.toFixed(2);
+            document.getElementById('windValue').textContent = wind.toFixed(2);
+            document.getElementById('rainValue').textContent = rain.toFixed(1);
+            
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = 
+                'Terakhir update: ' + now.toLocaleTimeString('id-ID');
+        }
+
+        // Fungsi update chart panel
+        function updateChartPanel(current, voltage, power) {
+            const now = new Date();
+            const timeLabel = now.toLocaleTimeString('id-ID', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            chartDataPanel.labels.push(timeLabel);
+            chartDataPanel.current.push(current);
+            chartDataPanel.voltage.push(voltage);
+            chartDataPanel.power.push(power);
+
+            if (chartDataPanel.labels.length > 15) {
+                chartDataPanel.labels.shift();
+                chartDataPanel.current.shift();
+                chartDataPanel.voltage.shift();
+                chartDataPanel.power.shift();
+            }
+
+            myChartPanel.update();
+        }
+
+        // Fungsi update chart cuaca
+        function updateChartWeather(wind, rain) {
+            const now = new Date();
+            const timeLabel = now.toLocaleTimeString('id-ID', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            chartDataWeather.labels.push(timeLabel);
+            chartDataWeather.wind.push(wind);
+            chartDataWeather.rain.push(rain);
+
+            if (chartDataWeather.labels.length > 15) {
+                chartDataWeather.labels.shift();
+                chartDataWeather.wind.shift();
+                chartDataWeather.rain.shift();
+            }
+
+            myChartWeather.update();
+        }
+
+        // ========== DATA DUMMY UNTUK TESTING ==========
+        function simulateSensorData() {
+            // Generate random data panel surya yang realistis
+            const current = (Math.random() * 3 + 2);      // 2-5 Ampere
+            const voltage = (Math.random() * 3 + 17);     // 17-20 Volt
+            const power = current * voltage;              // Daya = I x V
+            
+            // Generate random data cuaca yang realistis
+            const wind = (Math.random() * 8 + 1);         // 1-9 m/s
+            const rain = (Math.random() * 15);            // 0-15 mm/jam
+            
+            updateDisplay(current, voltage, power, wind, rain);
+            updateChartPanel(current, voltage, power);
+            updateChartWeather(wind, rain);
+        }
+
+        // Jalankan simulasi setiap 2 detik
+        setInterval(simulateSensorData, 2000);
+
+        // Jalankan sekali saat pertama load
+        simulateSensorData();
+    </script>
+</body>
+</html>
